@@ -56,10 +56,10 @@ academic sessions, website page slugs, and a default admin user:
 cd backend
 cp ../.env.example .env   # then fill in ORACLE_* credentials
 npm install
-npm run dev               # ts-node-dev, http://localhost:4002
+npm run dev               # ts-node-dev, http://localhost:4003
 ```
 
-Verify: `curl http://localhost:4002/api/health` → `{"status":"ok","db":"connected"}`
+Verify: `curl http://localhost:4003/api/health` → `{"status":"ok","db":"connected"}`
 
 Build for production: `npm run build && npm start`
 
@@ -68,7 +68,7 @@ Build for production: `npm run build && npm start`
 ```bash
 cd frontend
 npm install
-npm run dev               # http://localhost:5174 (proxies /api → :4002)
+npm run dev               # http://localhost:5174 (proxies /api → :4003)
 ```
 
 Production build: `npm run build` → `frontend/dist`

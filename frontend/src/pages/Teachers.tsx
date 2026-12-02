@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
-import { get } from '../services/api';
+import { get, assetUrl } from '../services/api';
 import { Phone, Mail } from 'lucide-react';
 
 function PersonCard({ p, idKey, extra }: { p: any; idKey: string; extra?: string }) {
   return (
     <div className="card card-hover flex items-center gap-5 p-6">
       {p.PHOTO_PATH
-        ? <img src={p.PHOTO_PATH} className="h-24 w-24 shrink-0 rounded-2xl border-2 border-brand-gold-light object-cover" alt="" />
+        ? <img src={assetUrl(p.PHOTO_PATH)} className="h-24 w-24 shrink-0 rounded-2xl border-2 border-brand-gold-light object-cover" alt="" />
         : <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-brand-blue text-3xl font-bold text-white">{(p.NAME_EN || '?')[0]}</div>}
       <div className="min-w-0">
         <div className="text-lg font-bold text-gray-900">{p.NAME_EN}</div>

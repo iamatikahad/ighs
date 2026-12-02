@@ -3,7 +3,7 @@ import path from 'path';
 
 export const config = {
   env: process.env.NODE_ENV || 'development',
-  port: Number(process.env.PORT || 4002),
+  port: Number(process.env.PORT || 4003),
   oracle: {
     user: process.env.ORACLE_USER || '',
     password: process.env.ORACLE_PASSWORD || '',

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../contexts/LangContext';
-import { get } from '../services/api';
+import { get, assetUrl } from '../services/api';
 import { Search, Download, Pin } from 'lucide-react';
 
 export default function Notices() {
@@ -35,7 +35,7 @@ export default function Notices() {
                 {n.BODY_EN && <p className="mt-2 whitespace-pre-wrap text-sm text-gray-600">{n.BODY_EN}</p>}
               </div>
               {n.ATTACHMENT_PATH && (
-                <a href={n.ATTACHMENT_PATH} target="_blank" rel="noreferrer"
+                <a href={assetUrl(n.ATTACHMENT_PATH)} target="_blank" rel="noreferrer"
                   className="btn-outline shrink-0 text-xs"><Download size={14} className="mr-1" />{t('download')}</a>
               )}
             </div>

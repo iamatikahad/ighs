@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
-import { get } from '../services/api';
+import { get, assetUrl } from '../services/api';
 
 // Admission landing: session info, enabled classes, circular, track link.
 export default function Admission() {
@@ -20,7 +20,7 @@ export default function Admission() {
         <div className="mt-6 flex flex-wrap gap-3">
           {info?.open && <Link to="/apply" className="rounded-lg bg-white px-5 py-2.5 font-semibold text-brand-blue-dark hover:bg-blue-50">Apply Now</Link>}
           <Link to="/admission/track" className="rounded-lg border border-white/60 px-5 py-2.5 font-semibold text-white hover:bg-white/10">Check Application Status</Link>
-          {info?.session?.CIRCULAR_PATH && <a href={info.session.CIRCULAR_PATH} target="_blank" rel="noreferrer" className="rounded-lg border border-white/60 px-5 py-2.5 font-semibold text-white hover:bg-white/10">Admission Circular</a>}
+          {info?.session?.CIRCULAR_PATH && <a href={assetUrl(info.session.CIRCULAR_PATH)} target="_blank" rel="noreferrer" className="rounded-lg border border-white/60 px-5 py-2.5 font-semibold text-white hover:bg-white/10">Admission Circular</a>}
         </div>
       </div>
 

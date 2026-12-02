@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../contexts/LangContext';
-import { get } from '../services/api';
+import { get, assetUrl } from '../services/api';
 
 export default function Committee() {
   const { t } = useLang();
@@ -14,7 +14,7 @@ export default function Committee() {
         {members.map(m => (
           <div key={m.MEMBER_ID} className="card flex items-center gap-4 p-4">
             {m.PHOTO_PATH
-              ? <img src={m.PHOTO_PATH} className="h-16 w-16 rounded-full object-cover" alt="" />
+              ? <img src={assetUrl(m.PHOTO_PATH)} className="h-16 w-16 rounded-full object-cover" alt="" />
               : <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-green/10 text-xl font-bold text-brand-green">{(m.NAME_EN || '?')[0]}</div>}
             <div>
               <div className="font-semibold">{m.NAME_EN}</div>

@@ -1,4 +1,4 @@
-import { get } from '../services/api';
+import { get, apiFetch } from '../services/api';
 
 export interface Field {
   name: string;
@@ -19,7 +19,7 @@ export interface ResourceConfig {
 // must use this so new/edited/deactivated teachers appear everywhere at once.
 // /public/teachers returns ACTIVE teachers only (deactivated stay in history).
 export const teacherOptions = async () =>
-  (await fetch('/api/public/teachers').then(r => r.json()))
+  (await get('/public/teachers'))
     .map((t: any) => ({ value: t.TEACHER_ID, label: t.NAME_BN || t.NAME_EN || `Teacher ${t.TEACHER_ID}` }));
 
 export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
@@ -110,7 +110,7 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
       { name: 'NAME_BN', label: 'Name (BN)' },
       { name: 'CODE', label: 'Code' },
       { name: 'CLASS_ID', label: 'Class', type: 'select', required: true,
-        options: async () => (await fetch('/api/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
+        options: async () => (await apiFetch('/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
       { name: 'GROUP_NAME', label: 'Group', type: 'select',
         options: [
           { value: 'GENERAL', label: 'General (Class 6-8)' },
@@ -134,9 +134,9 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
         { value: 'EXAM', label: 'Examination' }, { value: 'REGISTRATION', label: 'Registration' },
         { value: 'SESSION', label: 'Session' }, { value: 'OTHER', label: 'Other' }] },
       { name: 'CLASS_ID', label: 'Class (blank = all)', type: 'select',
-        options: async () => [{ value: '', label: '— All Classes —' }, ...(await fetch('/api/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN }))] },
+        options: async () => [{ value: '', label: '— All Classes —' }, ...(await apiFetch('/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN }))] },
       { name: 'SESSION_ID', label: 'Session', type: 'select',
-        options: async () => [{ value: '', label: '— All Sessions —' }, ...(await fetch('/api/public/sessions').then(r => r.json())).map((s: any) => ({ value: s.SESSION_ID, label: s.SESSION_NAME }))] },
+        options: async () => [{ value: '', label: '— All Sessions —' }, ...(await apiFetch('/public/sessions').then(r => r.json())).map((s: any) => ({ value: s.SESSION_ID, label: s.SESSION_NAME }))] },
       { name: 'AMOUNT', label: 'Amount (৳)', type: 'number', required: true },
       { name: 'FREQUENCY', label: 'Frequency', type: 'select', options: [
         { value: 'ONE_TIME', label: 'One-time' }, { value: 'MONTHLY', label: 'Monthly' },
@@ -172,7 +172,7 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
     columns: ['CLASS_ID', 'SECTION_NAME', 'CAPACITY'],
     fields: [
       { name: 'CLASS_ID', label: 'Class', type: 'select', required: true,
-        options: async () => (await fetch('/api/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
+        options: async () => (await apiFetch('/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
       { name: 'SECTION_NAME', label: 'Section Name', required: true },
       { name: 'CAPACITY', label: 'Capacity', type: 'number' },
     ],
@@ -182,13 +182,13 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
     columns: ['CLASS_ID', 'SECTION_ID', 'TEACHER_ID', 'ACADEMIC_SESSION_ID'],
     fields: [
       { name: 'CLASS_ID', label: 'Class', type: 'select', required: true,
-        options: async () => (await fetch('/api/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
+        options: async () => (await apiFetch('/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
       { name: 'SECTION_ID', label: 'Section', type: 'select',
-        options: async () => (await fetch('/api/public/sections').then(r => r.json())).map((s: any) => ({ value: s.SECTION_ID, label: `${s.CLASS_NAME} - ${s.SECTION_NAME}` })) },
+        options: async () => (await apiFetch('/public/sections').then(r => r.json())).map((s: any) => ({ value: s.SECTION_ID, label: `${s.CLASS_NAME} - ${s.SECTION_NAME}` })) },
       { name: 'TEACHER_ID', label: 'Class Teacher', type: 'select', required: true,
         options: teacherOptions },
       { name: 'ACADEMIC_SESSION_ID', label: 'Session', type: 'select',
-        options: async () => (await fetch('/api/public/sessions').then(r => r.json())).map((s: any) => ({ value: s.SESSION_ID, label: s.SESSION_NAME })) },
+        options: async () => (await apiFetch('/public/sessions').then(r => r.json())).map((s: any) => ({ value: s.SESSION_ID, label: s.SESSION_NAME })) },
     ],
   },
   sessions: {
@@ -209,7 +209,7 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
       { name: 'NAME_BN', label: 'Name (BN)' },
       { name: 'EXAM_DATE', label: 'Exam Date', type: 'date' },
       { name: 'SESSION_ID', label: 'Session', type: 'select',
-        options: async () => (await fetch('/api/public/sessions').then(r => r.json())).map((s: any) => ({ value: s.SESSION_ID, label: s.SESSION_NAME })) },
+        options: async () => (await apiFetch('/public/sessions').then(r => r.json())).map((s: any) => ({ value: s.SESSION_ID, label: s.SESSION_NAME })) },
       { name: 'IS_PUBLISHED', label: 'Published', type: 'checkbox' },
     ],
   },
@@ -218,12 +218,12 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
     columns: ['STUDENT_NAME', 'STUDENT_ID', 'ROLL_NUMBER', 'SUBJECT_EN', 'MARKS', 'GRADE', 'IS_PUBLISHED'],
     fields: [
       { name: 'EXAM_ID', label: 'Exam', type: 'select', required: true,
-        options: async () => (await fetch('/api/public/examinations').then(r => r.json())).map((x: any) => ({ value: x.EXAM_ID, label: x.NAME_EN })) },
+        options: async () => (await apiFetch('/public/examinations').then(r => r.json())).map((x: any) => ({ value: x.EXAM_ID, label: x.NAME_EN })) },
       { name: 'STUDENT_ID', label: 'Student ID', required: true },
       { name: 'STUDENT_NAME', label: 'Student Name', required: true },
       { name: 'ROLL_NUMBER', label: 'Roll Number' },
       { name: 'CLASS_ID', label: 'Class', type: 'select',
-        options: async () => (await fetch('/api/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
+        options: async () => (await apiFetch('/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
       { name: 'SUBJECT_EN', label: 'Subject' },
       { name: 'MARKS', label: 'Marks', type: 'number' },
       { name: 'GRADE', label: 'Grade' },
@@ -354,7 +354,7 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
     columns: ['EVENT_DATE', 'TITLE_EN', 'EVENT_TYPE'],
     fields: [
       { name: 'SESSION_ID', label: 'Session', type: 'select',
-        options: async () => (await fetch('/api/public/sessions').then(r => r.json())).map((s: any) => ({ value: s.SESSION_ID, label: s.SESSION_NAME })) },
+        options: async () => (await apiFetch('/public/sessions').then(r => r.json())).map((s: any) => ({ value: s.SESSION_ID, label: s.SESSION_NAME })) },
       { name: 'EVENT_DATE', label: 'Date', type: 'date', required: true },
       { name: 'TITLE_EN', label: 'Title (EN)', required: true },
       { name: 'TITLE_BN', label: 'Title (BN)' },
@@ -369,9 +369,9 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
     columns: ['CLASS_ID', 'DAY_OF_WEEK', 'PERIOD', 'SUBJECT_ID', 'TEACHER_ID'],
     fields: [
       { name: 'CLASS_ID', label: 'Class', type: 'select', required: true,
-        options: async () => (await fetch('/api/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
+        options: async () => (await apiFetch('/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
       { name: 'SECTION_ID', label: 'Section', type: 'select',
-        options: async () => (await fetch('/api/public/sections').then(r => r.json())).map((s: any) => ({ value: s.SECTION_ID, label: `${s.CLASS_NAME} - ${s.SECTION_NAME}` })) },
+        options: async () => (await apiFetch('/public/sections').then(r => r.json())).map((s: any) => ({ value: s.SECTION_ID, label: `${s.CLASS_NAME} - ${s.SECTION_NAME}` })) },
       { name: 'GROUP_NAME', label: 'Group', type: 'select',
         options: [
           { value: '', label: '— None —' },
@@ -382,7 +382,7 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
       { name: 'PERIOD', label: 'Period', type: 'number', required: true },
       { name: 'START_TIME', label: 'Start' }, { name: 'END_TIME', label: 'End' },
       { name: 'SUBJECT_ID', label: 'Subject', type: 'select',
-        options: async () => (await fetch('/api/public/subjects').then(r => r.json())).map((s: any) => ({ value: s.SUBJECT_ID, label: s.NAME_EN })) },
+        options: async () => (await apiFetch('/public/subjects').then(r => r.json())).map((s: any) => ({ value: s.SUBJECT_ID, label: s.NAME_EN })) },
       { name: 'TEACHER_ID', label: 'Teacher', type: 'select',
         options: teacherOptions },
       { name: 'ROOM', label: 'Room' },
@@ -395,9 +395,9 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
       { name: 'EXAM_ID', label: 'Exam', type: 'select', required: true,
         options: async () => (await get<any[]>('/admin/examinations')).map((x: any) => ({ value: x.EXAM_ID, label: x.NAME_EN })) },
       { name: 'CLASS_ID', label: 'Class', type: 'select', required: true,
-        options: async () => (await fetch('/api/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
+        options: async () => (await apiFetch('/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
       { name: 'SUBJECT_ID', label: 'Subject', type: 'select',
-        options: async () => (await fetch('/api/public/subjects').then(r => r.json())).map((s: any) => ({ value: s.SUBJECT_ID, label: s.NAME_EN })) },
+        options: async () => (await apiFetch('/public/subjects').then(r => r.json())).map((s: any) => ({ value: s.SUBJECT_ID, label: s.NAME_EN })) },
       { name: 'EXAM_DATE', label: 'Date', type: 'date', required: true },
       { name: 'START_TIME', label: 'Start' }, { name: 'END_TIME', label: 'End' },
       { name: 'MAX_MARKS', label: 'Max Marks', type: 'number' },
@@ -410,7 +410,7 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
     fields: [
       { name: 'SESSION_NAME', label: 'Session Name', required: true },
       { name: 'ACADEMIC_SESSION_ID', label: 'Academic Session', type: 'select',
-        options: async () => (await fetch('/api/public/sessions').then(r => r.json())).map((s: any) => ({ value: s.SESSION_ID, label: s.SESSION_NAME })) },
+        options: async () => (await apiFetch('/public/sessions').then(r => r.json())).map((s: any) => ({ value: s.SESSION_ID, label: s.SESSION_NAME })) },
       { name: 'START_DATE', label: 'Start Date', type: 'date' },
       { name: 'END_DATE', label: 'End Date', type: 'date' },
       { name: 'CIRCULAR_PATH', label: 'Circular PDF', type: 'image' },
@@ -426,7 +426,7 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
       { name: 'ADMISSION_SESSION_ID', label: 'Admission Session', type: 'select', required: true,
         options: async () => (await get<any[]>('/admin/admission_sessions')).map((s: any) => ({ value: s.ADMISSION_SESSION_ID, label: s.SESSION_NAME })) },
       { name: 'CLASS_ID', label: 'Class', type: 'select', required: true,
-        options: async () => (await fetch('/api/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
+        options: async () => (await apiFetch('/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
       { name: 'SEATS', label: 'Seats', type: 'number' },
       { name: 'ELIGIBILITY', label: 'Eligibility' },
       { name: 'IS_ENABLED', label: 'Enabled', type: 'checkbox' },
@@ -453,7 +453,7 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
     fields: [
       { name: 'STUDENT_ID', label: 'Student ID', type: 'number', required: true },
       { name: 'CLASS_ID', label: 'Class', type: 'select',
-        options: async () => (await fetch('/api/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
+        options: async () => (await apiFetch('/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
       { name: 'ATTENDANCE_DATE', label: 'Date', type: 'date', required: true },
       { name: 'STATUS', label: 'Status', type: 'select', required: true, options: [
         { value: 'PRESENT', label: 'Present' }, { value: 'ABSENT', label: 'Absent' }, { value: 'LATE', label: 'Late' }] },
@@ -471,9 +471,9 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
         } },
       { name: 'ROLL_NUMBER', label: 'Roll Number' },
       { name: 'CLASS_ID', label: 'Class', type: 'select',
-        options: async () => (await fetch('/api/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
+        options: async () => (await apiFetch('/public/classes').then(r => r.json())).map((c: any) => ({ value: c.CLASS_ID, label: c.NAME_EN })) },
       { name: 'SECTION_ID', label: 'Section', type: 'select',
-        options: async () => (await fetch('/api/public/sections').then(r => r.json())).map((s: any) => ({ value: s.SECTION_ID, label: `${s.CLASS_NAME} - ${s.SECTION_NAME}` })) },
+        options: async () => (await apiFetch('/public/sections').then(r => r.json())).map((s: any) => ({ value: s.SECTION_ID, label: `${s.CLASS_NAME} - ${s.SECTION_NAME}` })) },
       { name: 'GROUP_NAME', label: 'Group (9-10)', type: 'select',
         options: [
           { value: '', label: '— None —' },
@@ -481,7 +481,7 @@ export const RESOURCE_CONFIGS: Record<string, ResourceConfig> = {
           { value: 'ARTS', label: 'Arts/Humanities' },
         ] },
       { name: 'OPTIONAL_SUBJECT_ID', label: 'Optional Subject (ONE only)', type: 'select',
-        options: async () => (await fetch('/api/public/subjects?optional=1').then(r => r.json())).map((s: any) => ({ value: s.SUBJECT_ID, label: `${s.NAME_EN} (${s.CLASS_ID <= 3 ? '6-8' : '9-10'})` })) },
+        options: async () => (await apiFetch('/public/subjects?optional=1').then(r => r.json())).map((s: any) => ({ value: s.SUBJECT_ID, label: `${s.NAME_EN} (${s.CLASS_ID <= 3 ? '6-8' : '9-10'})` })) },
       { name: 'NAME_EN', label: 'Full Name (EN)', required: true },
       { name: 'NAME_BN', label: 'Name (BN)' },
       { name: 'FATHER_NAME', label: "Father's Name" },

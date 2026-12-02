@@ -1,6 +1,6 @@
 # API Reference — Islam Ganti High School Backend
 
-Base URL: `http://localhost:4002/api`
+Base URL: `http://localhost:4003/api`
 
 Auth: `POST /admin/auth/login` returns `{ token, user }`. Send
 `Authorization: Bearer <token>` for all `/admin/*` endpoints.

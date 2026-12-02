@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../contexts/LangContext';
-import { get } from '../services/api';
+import { get, assetUrl } from '../services/api';
 
 export default function Clubs() {
   const { lang } = useLang();
@@ -13,7 +13,7 @@ export default function Clubs() {
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {clubs.map(c => (
           <div key={c.CLUB_ID} className="card overflow-hidden">
-            {c.LOGO_PATH ? <img src={c.LOGO_PATH} alt="" className="h-40 w-full object-cover" />
+            {c.LOGO_PATH ? <img src={assetUrl(c.LOGO_PATH)} alt="" className="h-40 w-full object-cover" />
               : <div className="flex h-40 items-center justify-center bg-brand-blue/10 text-4xl">🏅</div>}
             <div className="p-4">
               <h3 className="font-bold text-brand-blue-dark">{pick(c, 'NAME_EN', 'NAME_BN')}</h3>

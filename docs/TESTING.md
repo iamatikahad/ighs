@@ -8,7 +8,7 @@ Date: 2026-11-13
 |---|---|
 | Backend TypeScript compile (`tsc --noEmit`) | PASS |
 | Backend build (`tsc`) | PASS — `dist/` emitted |
-| Backend server boot | PASS — listens on :4002 |
+| Backend server boot | PASS — listens on :4003 |
 | `/api/health` endpoint | PASS — correctly reports DB disconnected when Oracle unreachable |
 | Frontend TypeScript + Vite build | PASS — `dist/` emitted (~332 kB JS, gzip ~102 kB) |
 | SQL scripts reviewed for Oracle 12c compatibility | PASS — VARCHAR2/NUMBER/DATE/CLOB, IDENTITY columns, sequences, no 12.2+ features |
@@ -38,18 +38,18 @@ implemented but **live-tested pending**:
 
 ```bash
 # health
-curl localhost:4002/api/health
+curl localhost:4003/api/health
 
 # login (after seed)
-curl -X POST localhost:4002/api/admin/auth/login \
+curl -X POST localhost:4003/api/admin/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"ChangeMe123!"}'
 
 # public notices
-curl localhost:4002/api/public/notices
+curl localhost:4003/api/public/notices
 
 # submit admission
-curl -X POST localhost:4002/api/public/admission \
+curl -X POST localhost:4003/api/public/admission \
   -H 'Content-Type: application/json' \
   -d '{"studentNameEn":"Test Student","fatherName":"Father","guardianPhone":"01700000000"}'
 ```

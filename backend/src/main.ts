@@ -53,6 +53,11 @@ async function main() {
   app.use('/api/admin', adminRouter);
   app.use('/api/upload', uploadRouter);
 
+  // Root info endpoint
+  app.get('/', (_req, res) => {
+    res.json({ service: 'IGHS Backend', health: '/api/health', docs: '/docs/API.md' });
+  });
+
   // Health check
   app.get('/api/health', async (_req, res) => {
     try {

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { get, put, del } from '../services/api';
+import { get, put, del, assetUrl } from '../services/api';
 import { uploadFile } from '../services/api';
 import { Search, Check, X } from 'lucide-react';
 
@@ -97,8 +97,8 @@ export default function Applications() {
                 </div>
               ))}
             </dl>
-            {detail.PHOTO_PATH && <img src={detail.PHOTO_PATH} className="mt-3 h-24 rounded" alt="" />}
-            {detail.DOCUMENT_PATH && <a href={detail.DOCUMENT_PATH} target="_blank" className="mt-2 inline-block text-sm text-brand-blue underline">View document</a>}
+            {detail.PHOTO_PATH && <img src={assetUrl(detail.PHOTO_PATH)} className="mt-3 h-24 rounded" alt="" />}
+            {detail.DOCUMENT_PATH && <a href={assetUrl(detail.DOCUMENT_PATH)} target="_blank" className="mt-2 inline-block text-sm text-brand-blue underline">View document</a>}
           </div>
         </div>
       )}

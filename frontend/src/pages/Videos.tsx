@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../contexts/LangContext';
-import { get } from '../services/api';
+import { get, assetUrl } from '../services/api';
 
 export default function Videos() {
   const { lang, t } = useLang();
@@ -18,7 +18,7 @@ export default function Videos() {
               {v.VIDEO_URL.includes('youtube') || v.VIDEO_URL.includes('youtu.be') ? (
                 <iframe className="h-full w-full" src={toEmbed(v.VIDEO_URL)} title={v.TITLE_EN} allowFullScreen />
               ) : (
-                <video className="h-full w-full" controls poster={v.THUMBNAIL_PATH || undefined} src={v.VIDEO_URL} />
+                <video className="h-full w-full" controls poster={assetUrl(v.THUMBNAIL_PATH) || undefined} src={assetUrl(v.VIDEO_URL)} />
               )}
             </div>
             <div className="p-4">

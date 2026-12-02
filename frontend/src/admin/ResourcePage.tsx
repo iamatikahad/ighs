@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { get, post, put, del, uploadFile } from '../services/api';
+import { get, post, put, del, uploadFile, assetUrl } from '../services/api';
 import { clearSettingsCache } from '../services/settings';
 import { RESOURCE_CONFIGS, Field } from './resources';
 import { Search, Plus, Pencil, Trash2, X, Upload } from 'lucide-react';
@@ -166,7 +166,7 @@ export default function ResourcePage({ resource }: { resource: string }) {
                     <input type="checkbox" checked={!!form[f.name]} onChange={e => setForm({ ...form, [f.name]: e.target.checked })} className="h-5 w-5" />
                   ) : f.type === 'image' ? (
                     <div>
-                      {form[f.name] && <img src={form[f.name]} className="mb-2 h-20 rounded border" alt="" />}
+                      {form[f.name] && <img src={assetUrl(form[f.name])} className="mb-2 h-20 rounded border" alt="" />}
                       <input type="file" accept="image/*,application/pdf" className="input text-xs"
                         onChange={e => e.target.files?.[0] && upload(e.target.files[0], f.name)} />
                     </div>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useSettings, getSetting } from '../services/settings';
-import { get } from '../services/api';
+import { get, assetUrl } from '../services/api';
 import { ChevronLeft, ChevronRight, ArrowRight, GraduationCap, Users, BookOpen, Images, Newspaper, Phone, Mail } from 'lucide-react';
 import { SectionHeading, NoticeTicker } from '../components/ui';
 
@@ -43,7 +43,7 @@ export default function Home() {
   const name = getSetting(settings, 'school_name', lang);
   const nameBn = getSetting(settings, 'school_name_bn', 'bn') || 'ইসলাম গাঁতী উচ্চ বিদ্যালয়';
   const display = lang === 'bn' && nameBn ? nameBn : name;
-  const banner = getSetting(settings, 'banner_path', 'en');
+  const banner = assetUrl(getSetting(settings, 'banner_path', 'en'));
   const aboutText = about ? stripHtml(lang === 'bn' ? about.BODY_BN : about.BODY_EN) : '';
   const hmName = headmaster ? (lang === 'bn' && headmaster.NAME_BN ? headmaster.NAME_BN : headmaster.NAME_EN) : '';
   const hmDesig = headmaster ? (lang === 'bn' && headmaster.DESIGNATION_BN ? headmaster.DESIGNATION_BN : headmaster.DESIGNATION_EN) : '';
@@ -77,7 +77,7 @@ export default function Home() {
           </div>
         ) : slides.map((s, i) => (
           <div key={s.SLIDER_ID} className={`absolute inset-0 transition-opacity duration-700 ${i === slide ? 'opacity-100' : 'opacity-0'}`}
-            style={{ backgroundImage: `linear-gradient(rgba(16,75,54,.6), rgba(16,75,54,.6)), url(${s.IMAGE_PATH})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+            style={{ backgroundImage: `linear-gradient(rgba(16,75,54,.6), rgba(16,75,54,.6)), url(${assetUrl(s.IMAGE_PATH)})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
           </div>
         ))}
         {slides.length > 1 && (<>
@@ -123,7 +123,7 @@ export default function Home() {
           <div className="card flex flex-col items-center p-6 text-center">
             <SectionHeading title={t('headmasterMessage')} align="center" />
             {headmaster?.PHOTO_PATH ? (
-              <img src={headmaster.PHOTO_PATH} alt={hmName} className="h-24 w-24 rounded-full border-4 border-brand-gold-light object-cover" />
+              <img src={assetUrl(headmaster.PHOTO_PATH)} alt={hmName} className="h-24 w-24 rounded-full border-4 border-brand-gold-light object-cover" />
             ) : (
               <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-brand-gold-light bg-brand-blue text-3xl font-bold text-white">
                 {hmName ? hmName.charAt(0) : 'প্র'}
@@ -223,7 +223,7 @@ export default function Home() {
             {teachers.slice(0, 4).map(tc => (
               <div key={tc.TEACHER_ID} className="card card-hover flex flex-col items-center gap-3 p-5 text-center">
                 {tc.PHOTO_PATH ? (
-                  <img src={tc.PHOTO_PATH} alt={tc.NAME_EN} className="h-28 w-28 rounded-2xl border-2 border-brand-gold-light object-cover" />
+                  <img src={assetUrl(tc.PHOTO_PATH)} alt={tc.NAME_EN} className="h-28 w-28 rounded-2xl border-2 border-brand-gold-light object-cover" />
                 ) : (
                   <div className="flex h-28 w-28 items-center justify-center rounded-2xl bg-brand-blue text-3xl font-bold text-white">
                     {(lang === 'bn' && tc.NAME_BN ? tc.NAME_BN : tc.NAME_EN)?.charAt(0)}
@@ -253,7 +253,7 @@ export default function Home() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {gallery.IMAGES.slice(0, 4).map((img: any) => (
               <Link key={img.IMAGE_ID} to="/gallery" className="card overflow-hidden card-hover">
-                <img src={img.IMAGE_PATH} alt={img.CAPTION_EN || ''} className="h-40 w-full object-cover" loading="lazy" />
+                <img src={assetUrl(img.IMAGE_PATH)} alt={img.CAPTION_EN || ''} className="h-40 w-full object-cover" loading="lazy" />
               </Link>
             ))}
           </div>

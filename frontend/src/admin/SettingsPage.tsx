@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { get, put, post } from '../services/api';
+import { get, put, post, assetUrl } from '../services/api';
 import { uploadFile } from '../services/api';
 import { ImagePlus } from 'lucide-react';
 
@@ -29,7 +29,7 @@ export default function SettingsPage() {
         {['logo_path', 'banner_path'].map(key => (
           <div key={key} className="card flex items-center gap-4 p-4">
             {assets[key]?.SETTING_VALUE
-              ? <img src={assets[key].SETTING_VALUE} className="h-16 w-16 rounded object-contain" alt="" />
+              ? <img src={assetUrl(assets[key].SETTING_VALUE)} className="h-16 w-16 rounded object-contain" alt="" />
               : <div className="flex h-16 w-16 items-center justify-center rounded bg-gray-100 text-xs text-gray-400">none</div>}
             <div>
               <div className="text-sm font-semibold">{key === 'logo_path' ? 'School Logo' : 'Hero Banner'}</div>

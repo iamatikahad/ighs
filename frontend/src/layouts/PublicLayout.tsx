@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useSettings, getSetting } from '../services/settings';
 import { Menu, X, Phone, Mail, MapPin, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
-import { get } from '../services/api';
+import { get, assetUrl } from '../services/api';
 
 const NAV = [
   { to: '/', key: 'home' },
@@ -110,7 +110,7 @@ export default function PublicLayout() {
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-1.5">
             <Link to="/" className="flex items-center gap-2.5">
               {logo
-                ? <img src={logo} alt="logo" className="h-9 w-9 rounded-full object-contain" />
+                ? <img src={assetUrl(logo)} alt="logo" className="h-9 w-9 rounded-full object-contain" />
                 : <img src="/school-logo.png" alt="Islam Ganti High School" className="h-9 w-9 rounded-full object-contain" />}
               <span className="flex flex-col leading-tight">
                 <span className="whitespace-nowrap text-sm font-bold text-white bn">{schoolNameBn}</span>
@@ -200,7 +200,7 @@ export default function PublicLayout() {
           <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 md:grid-cols-4">
             <div className="md:col-span-1">
               <div className="mb-3 flex items-center gap-3">
-                <img src={logo || '/school-logo.png'} alt="logo" className="h-14 w-14 rounded-full border-2 border-brand-gold object-contain" />
+                <img src={assetUrl(logo) || '/school-logo.png'} alt="logo" className="h-14 w-14 rounded-full border-2 border-brand-gold object-contain" />
                 <div>
                   <h3 className="text-base font-bold bn leading-tight">{schoolNameBn}</h3>
                   <p className="text-xs font-semibold text-blue-200">{schoolName}</p>

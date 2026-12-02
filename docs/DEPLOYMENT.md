@@ -5,7 +5,7 @@
 1. `cd backend && npm ci --omit=dev && npm run build`
 2. Set environment variables (see `.env.example`):
    - `NODE_ENV=production`
-   - `PORT=4002`
+   - `PORT=4003`
    - `ORACLE_USER / ORACLE_PASSWORD / ORACLE_CONNECT_STRING`
    - `JWT_SECRET` — long random string (`openssl rand -hex 32`)
    - `CORS_ORIGIN` — your frontend origin (e.g. `https://school.edu.bd`)
@@ -16,8 +16,8 @@
 Example nginx:
 
 ```nginx
-location /api/ { proxy_pass http://127.0.0.1:4002; }
-location /uploads/ { proxy_pass http://127.0.0.1:4002; }
+location /api/ { proxy_pass http://127.0.0.1:4003; }
+location /uploads/ { proxy_pass http://127.0.0.1:4003; }
 ```
 
 ## Frontend

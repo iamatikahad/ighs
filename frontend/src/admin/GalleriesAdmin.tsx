@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { get, post, del, put } from '../services/api';
+import { get, post, del, put, assetUrl } from '../services/api';
 import { uploadFile } from '../services/api';
 import { Plus, Trash2, X, Upload, Images } from 'lucide-react';
 
@@ -72,7 +72,7 @@ export default function GalleriesAdmin() {
                 <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {(images[g.GALLERY_ID] || []).map((img: any) => (
                     <div key={img.IMAGE_ID} className="relative">
-                      <img src={img.IMAGE_PATH} className="h-28 w-full rounded object-cover" alt="" />
+                      <img src={assetUrl(img.IMAGE_PATH)} className="h-28 w-full rounded object-cover" alt="" />
                       <button onClick={() => deleteImage(img.IMAGE_ID, g.GALLERY_ID)}
                         className="absolute right-1 top-1 rounded bg-red-600 p-1 text-white"><Trash2 size={12} /></button>
                       <div className="mt-1 truncate text-xs text-gray-500">{img.CAPTION_EN}</div>

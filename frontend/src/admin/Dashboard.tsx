@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { get } from '../services/api';
+import { get, API_ORIGIN } from '../services/api';
 import { io } from 'socket.io-client';
 
 export default function Dashboard() {
@@ -9,7 +9,7 @@ export default function Dashboard() {
   const load = () => get('/admin/dashboard').then(setData).catch(() => {});
   useEffect(() => {
     load();
-    const socket = io();
+    const socket = io(API_ORIGIN || window.location.origin);
     socket.on('connect', () => socket.emit('join-admin'));
     const onApp = (d: any) => { push(`New admission: ${d.applicationNo}`); load(); };
     const onMsg = (d: any) => { push(`New message from ${d.name}`); load(); };
