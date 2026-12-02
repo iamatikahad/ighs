@@ -146,11 +146,14 @@ studentRouter.get('/upcoming-exams', async (_req, res) => {
 });
 
 studentRouter.get('/fees', async (req, res) => {
-  const s = await queryOne<any>(`SELECT CLASS_ID, SESSION_ID FROM STUDENTS WHERE STUDENT_ID=:1`, [req.student!.studentId]);
+  const s = await queryOne<any>(`SELECT CLASS_ID FROM STUDENTS WHERE STUDENT_ID=:1`, [req.student!.studentId]);
   if (!s) return res.json({ definitions: [], payments: [], summary: { total: 0, paid: 0, due: 0 } });
+  // STUDENTS has no SESSION_ID — fee defs are scoped by class + current session
+  const sess = await queryOne<any>(`SELECT SESSION_ID FROM ACADEMIC_SESSIONS WHERE IS_CURRENT=1`);
+  const sessionId = sess?.SESSION_ID ?? -1;
   const defs = await query(`SELECT FEE_ID, NAME_EN, NAME_BN, FEE_TYPE, AMOUNT, DISCOUNT, FREQUENCY, DUE_DATE
       FROM FEE_DEFINITIONS WHERE IS_ACTIVE=1 AND (CLASS_ID IS NULL OR CLASS_ID=:1)
-        AND (SESSION_ID IS NULL OR SESSION_ID=:2)`, [s.CLASS_ID ?? -1, s.SESSION_ID ?? -1]);
+        AND (SESSION_ID IS NULL OR SESSION_ID=:2)`, [s.CLASS_ID ?? -1, sessionId]);
   const pays = await query(`SELECT PAYMENT_ID, FEE_ID, TRANSACTION_REF, AMOUNT, DISCOUNT, METHOD, PAID_DATE, STATUS
       FROM FEE_PAYMENTS WHERE STUDENT_ID=:1 ORDER BY PAID_DATE DESC`, [req.student!.studentId]);
   const total = defs.reduce((a: number, d: any) => a + Number(d.AMOUNT) - Number(d.DISCOUNT || 0), 0);
