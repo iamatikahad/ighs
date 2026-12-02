@@ -1,7 +1,11 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import { query, queryOne, execute } from '../database/oracle';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+import crypto from 'crypto';
+import { query, queryOne, execute, B } from '../database/oracle';
 import { config } from '../config';
 
 export const studentRouter = Router();
@@ -40,11 +44,51 @@ function studentAuth(req: Request, res: Response, next: NextFunction) {
 }
 studentRouter.use(studentAuth);
 
+// Passport-size photo upload — images only, stored alongside other uploads
+const IMG_ALLOWED = /^image\/(jpeg|png|webp|gif)$/;
+const studentUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => {
+      fs.mkdirSync(config.uploadDir, { recursive: true });
+      cb(null, config.uploadDir);
+    },
+    filename: (_req, file, cb) => {
+      cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${path.extname(file.originalname).toLowerCase()}`);
+    },
+  }),
+  limits: { fileSize: config.uploadMaxMb * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => cb(null, IMG_ALLOWED.test(file.mimetype)),
+});
+
 studentRouter.get('/me', async (req, res) => {
   const s = await queryOne(`SELECT s.*, c.NAME_EN CLASS_NAME, c.NAME_BN CLASS_NAME_BN, sec.SECTION_NAME
       FROM STUDENTS s LEFT JOIN CLASSES c ON c.CLASS_ID=s.CLASS_ID LEFT JOIN SECTIONS sec ON sec.SECTION_ID=s.SECTION_ID
       WHERE s.STUDENT_ID=:1`, [req.student!.studentId]);
   res.json(s);
+});
+
+// Student self-service profile photo (passport size)
+studentRouter.post('/me/photo', studentUpload.single('photo'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No image uploaded or disallowed file type' });
+  const rel = `/uploads/${req.file.filename}`;
+  await execute(`UPDATE STUDENTS SET PHOTO_PATH=:1 WHERE STUDENT_ID=:2`, [rel, req.student!.studentId]);
+  res.json({ path: rel });
+});
+
+// Student self-service profile update — only safe personal fields
+const PROFILE_FIELDS = ['NAME_BN', 'MOBILE', 'EMAIL', 'ADDRESS', 'BLOOD_GROUP'];
+studentRouter.put('/me', async (req, res) => {
+  const b = req.body || {};
+  const sets: string[] = [];
+  const binds: any[] = [];
+  for (const c of PROFILE_FIELDS) {
+    if (b[c] === undefined) continue;
+    sets.push(`${c} = :${binds.push(B(c, b[c] === '' ? null : b[c]))}`);
+  }
+  if (!sets.length) return res.status(400).json({ error: 'No valid fields' });
+  binds.push(req.student!.studentId);
+  await execute(`UPDATE STUDENTS SET ${sets.join(', ')} WHERE STUDENT_ID=:${binds.length}`, binds);
+  res.json({ ok: true });
 });
 
 studentRouter.get('/results', async (req, res) => {

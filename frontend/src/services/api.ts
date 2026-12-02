@@ -27,7 +27,9 @@ export function apiFetch(path: string, init?: RequestInit): Promise<Response> {
 
 api.interceptors.request.use((cfg) => {
   const token = localStorage.getItem('igs_token');
-  if (token) cfg.headers.Authorization = `Bearer ${token}`;
+  // Don't clobber an Authorization header already set on the request/defaults
+  // (e.g. the student portal sets its own Bearer token).
+  if (token && !cfg.headers?.Authorization) cfg.headers.Authorization = `Bearer ${token}`;
   return cfg;
 });
 

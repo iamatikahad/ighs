@@ -1,32 +1,53 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
-import { api, get } from '../services/api';
+import { api, get, put, post, assetUrl } from '../services/api';
+import { LogOut, Camera, Save, KeyRound, User } from 'lucide-react';
 
 const S_KEY = 'igs_student_token';
+const BLOOD_GROUPS = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 // Student portal: login (student account) OR public result lookup by ID/Roll.
 export default function Portal() {
   const { t } = useLang();
   const [mode, setMode] = useState<'login' | 'lookup'>('login');
   const [login, setLogin] = useState({ username: '', password: '' });
-  const [student, setStudent] = useState<any>(null);
-  const [tab, setTab] = useState<'results' | 'attendance' | 'notices' | 'routine' | 'exams' | 'fees'>('results');
+  const [me, setMe] = useState<any>(null);
+  const [tab, setTab] = useState<'profile' | 'results' | 'attendance' | 'notices' | 'routine' | 'exams' | 'fees'>('profile');
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   // public lookup state
   const [form, setForm] = useState({ studentId: '', rollNumber: '', examId: '' });
   const [results, setResults] = useState<any[] | null>(null);
 
-  // restore session
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [profile, setProfile] = useState({ NAME_BN: '', MOBILE: '', EMAIL: '', ADDRESS: '', BLOOD_GROUP: '' });
+  const [pwd, setPwd] = useState({ current: '', next: '', confirm: '' });
+  const [msg, setMsg] = useState('');
+
+  const applyMe = (row: any) => {
+    setMe(row);
+    setProfile({
+      NAME_BN: row?.NAME_BN || '', MOBILE: row?.MOBILE || '', EMAIL: row?.EMAIL || '',
+      ADDRESS: row?.ADDRESS || '', BLOOD_GROUP: row?.BLOOD_GROUP || '',
+    });
+  };
+
+  // restore session on refresh
   useEffect(() => {
     const tok = localStorage.getItem(S_KEY);
-    if (tok) api.defaults.headers.common.Authorization = `Bearer ${tok}`;
+    if (!tok) return;
+    api.defaults.headers.common.Authorization = `Bearer ${tok}`;
+    api.get('/student/me').then(r => applyMe(r.data)).catch(() => {
+      localStorage.removeItem(S_KEY);
+      delete api.defaults.headers.common.Authorization;
+    });
   }, []);
 
   const doLogin = async (e: React.FormEvent) => {
-    e.preventDefault(); setError('');
+    e.preventDefault(); setError(''); setBusy(true);
     if (login.username === 'demo.student' && login.password === 'Student@123') {
       window.location.href = '/demo-portal';
       return;
@@ -35,15 +56,19 @@ export default function Portal() {
       const r = await api.post('/student/login', login);
       localStorage.setItem(S_KEY, r.data.token);
       api.defaults.headers.common.Authorization = `Bearer ${r.data.token}`;
-      setStudent(r.data.student);
-      load('results');
+      applyMe(await get('/student/me'));
     } catch (err: any) { setError(err?.response?.data?.error || 'Login failed'); }
+    setBusy(false);
   };
 
-  const logout = () => { localStorage.removeItem(S_KEY); delete api.defaults.headers.common.Authorization; setStudent(null); setData(null); };
+  const logout = () => {
+    localStorage.removeItem(S_KEY);
+    delete api.defaults.headers.common.Authorization;
+    setMe(null); setData(null); setMsg('');
+  };
 
   const load = async (which: string) => {
-    setTab(which as any); setError('');
+    setTab(which as any); setError(''); setMsg('');
     try {
       if (which === 'results') setData(await get('/student/results'));
       else if (which === 'attendance') setData(await get('/student/attendance'));
@@ -65,24 +90,126 @@ export default function Portal() {
     catch { setError('Lookup failed'); }
   };
 
-  if (student) {
+  const saveProfile = async (e: React.FormEvent) => {
+    e.preventDefault(); setError(''); setMsg(''); setBusy(true);
+    try {
+      await put('/student/me', profile);
+      applyMe(await get('/student/me'));
+      setMsg('Profile updated successfully');
+    } catch (err: any) { setError(err?.response?.data?.error || 'Update failed'); }
+    setBusy(false);
+  };
+
+  const uploadPhoto = async (file: File) => {
+    setError(''); setMsg(''); setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('photo', file);
+      const r = await post('/student/me/photo', fd);
+      setMe((m: any) => ({ ...m, PHOTO_PATH: r.path }));
+      setMsg('Photo updated successfully');
+    } catch (err: any) { setError(err?.response?.data?.error || 'Photo upload failed'); }
+    setBusy(false);
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault(); setError(''); setMsg('');
+    if (pwd.next !== pwd.confirm) { setError('New passwords do not match'); return; }
+    setBusy(true);
+    try {
+      await post('/student/change-password', { currentPassword: pwd.current, newPassword: pwd.next });
+      setPwd({ current: '', next: '', confirm: '' });
+      setMsg('Password changed successfully');
+    } catch (err: any) { setError(err?.response?.data?.error || 'Password change failed'); }
+    setBusy(false);
+  };
+
+  const name = me?.NAME_BN || me?.NAME_EN || '';
+  const cls = [me?.CLASS_NAME, me?.CLASS_NAME_BN].filter(Boolean).join(' / ');
+
+  if (me) {
     return (
       <div className="mx-auto max-w-4xl">
-        <div className="card mb-6 flex items-center justify-between p-5">
-          <div>
-            <div className="text-lg font-bold text-brand-blue-dark">{student.name}</div>
-            <div className="text-sm text-gray-500">{student.className}{student.classNameBn ? ` / ${student.classNameBn}` : ''} {student.section ? `• ${student.section}` : ''} • Roll {student.roll || '-'}</div>
+        <div className="card mb-6 flex items-center gap-4 p-5">
+          {me.PHOTO_PATH
+            ? <img src={assetUrl(me.PHOTO_PATH)} alt="" className="h-16 w-16 rounded-full border-2 border-brand-gold-light object-cover" />
+            : <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-blue text-2xl font-bold text-white">{(me.NAME_EN || '?')[0]}</div>}
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-lg font-bold text-brand-blue-dark">{name}</div>
+            <div className="truncate text-sm text-gray-500">{cls} {me.SECTION_NAME ? `• ${me.SECTION_NAME}` : ''} • Roll {me.ROLL_NUMBER || '-'}</div>
           </div>
-          <button onClick={logout} className="rounded-md bg-gray-100 px-3 py-1.5 text-sm hover:bg-gray-200">Logout</button>
+          <button onClick={logout} className="flex items-center gap-1.5 rounded-md bg-gray-100 px-3 py-1.5 text-sm hover:bg-gray-200"><LogOut size={14} /> Logout</button>
         </div>
-        <div className="mb-4 flex gap-2">
-          {(['results', 'attendance', 'notices', 'routine', 'exams', 'fees'] as const).map(x => (
-            <button key={x} onClick={() => load(x)} className={`rounded-md px-4 py-2 text-sm font-medium ${tab === x ? 'bg-brand-blue text-white' : 'bg-gray-100 text-gray-700'}`}>
-              {{ results: 'Results', attendance: 'Attendance', notices: 'Notices', routine: 'Routine', exams: 'Upcoming Exams', fees: 'Fees' }[x]}
+        <div className="mb-4 flex flex-wrap gap-2">
+          {(['profile', 'results', 'attendance', 'notices', 'routine', 'exams', 'fees'] as const).map(x => (
+            <button key={x} onClick={() => x === 'profile' ? (setTab('profile'), setMsg(''), setError('')) : load(x)}
+              className={`rounded-md px-4 py-2 text-sm font-medium ${tab === x ? 'bg-brand-blue text-white' : 'bg-gray-100 text-gray-700'}`}>
+              {{ profile: 'My Profile', results: 'Results', attendance: 'Attendance', notices: 'Notices', routine: 'Routine', exams: 'Upcoming Exams', fees: 'Fees' }[x]}
             </button>
           ))}
         </div>
         {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+        {msg && <p className="mb-4 text-sm text-green-600">{msg}</p>}
+
+        {tab === 'profile' && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="card p-6">
+              <h3 className="mb-4 font-bold text-brand-blue-dark">Passport Photo</h3>
+              <div className="flex items-center gap-5">
+                {me.PHOTO_PATH
+                  ? <img src={assetUrl(me.PHOTO_PATH)} alt="" className="h-28 w-24 rounded-lg border object-cover" />
+                  : <div className="flex h-28 w-24 items-center justify-center rounded-lg bg-gray-100 text-3xl text-gray-400"><User size={36} /></div>}
+                <div>
+                  <input ref={fileRef} type="file" accept="image/*" className="hidden"
+                    onChange={e => e.target.files?.[0] && uploadPhoto(e.target.files[0])} />
+                  <button onClick={() => fileRef.current?.click()} disabled={busy}
+                    className="btn-outline flex items-center gap-2 text-sm"><Camera size={15} /> Upload Photo</button>
+                  <p className="mt-2 text-xs text-gray-400">Passport-size photo (JPG/PNG, max {10}MB)</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="card p-6">
+              <h3 className="mb-4 font-bold text-brand-blue-dark">Personal Information</h3>
+              <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                {[['Student ID', me.STUDENT_ID], ['Roll', me.ROLL_NUMBER], ['Class', cls], ['Section', me.SECTION_NAME],
+                  ['Father', me.FATHER_NAME], ['Mother', me.MOTHER_NAME], ['Date of Birth', me.DATE_OF_BIRTH ? String(me.DATE_OF_BIRTH).slice(0, 10) : ''],
+                  ['Gender', me.GENDER], ['Religion', me.RELIGION]].map(([k, v]) => (
+                  <div key={k as string}><dt className="text-xs text-gray-400">{k}</dt><dd className="font-medium text-gray-800">{v || '—'}</dd></div>
+                ))}
+              </dl>
+              <form onSubmit={saveProfile} className="space-y-3 border-t pt-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div><label className="label">Name (Bengali)</label>
+                    <input className="input" value={profile.NAME_BN} onChange={e => setProfile({ ...profile, NAME_BN: e.target.value })} /></div>
+                  <div><label className="label">Blood Group</label>
+                    <select className="input" value={profile.BLOOD_GROUP} onChange={e => setProfile({ ...profile, BLOOD_GROUP: e.target.value })}>
+                      {BLOOD_GROUPS.map(b => <option key={b} value={b}>{b || '—'}</option>)}
+                    </select></div>
+                  <div><label className="label">Mobile</label>
+                    <input className="input" value={profile.MOBILE} onChange={e => setProfile({ ...profile, MOBILE: e.target.value })} /></div>
+                  <div><label className="label">Email</label>
+                    <input className="input" type="email" value={profile.EMAIL} onChange={e => setProfile({ ...profile, EMAIL: e.target.value })} /></div>
+                </div>
+                <div><label className="label">Address</label>
+                  <textarea className="input" rows={2} value={profile.ADDRESS} onChange={e => setProfile({ ...profile, ADDRESS: e.target.value })} /></div>
+                <button className="btn-primary flex items-center gap-2" disabled={busy}><Save size={15} /> Save Profile</button>
+              </form>
+            </div>
+
+            <div className="card p-6 lg:col-span-2">
+              <h3 className="mb-4 flex items-center gap-2 font-bold text-brand-blue-dark"><KeyRound size={18} /> Change Password</h3>
+              <form onSubmit={changePassword} className="grid max-w-md gap-3 sm:grid-cols-3">
+                <input className="input" type="password" placeholder="Current password" value={pwd.current} onChange={e => setPwd({ ...pwd, current: e.target.value })} required />
+                <input className="input" type="password" placeholder="New password (min 8)" value={pwd.next} onChange={e => setPwd({ ...pwd, next: e.target.value })} required />
+                <input className="input" type="password" placeholder="Confirm new" value={pwd.confirm} onChange={e => setPwd({ ...pwd, confirm: e.target.value })} required />
+                <button className="btn-primary sm:col-span-3 sm:w-40" disabled={busy}>Update Password</button>
+              </form>
+            </div>
+          </div>
+        )}
+
         {tab === 'results' && Array.isArray(data) && (
           <div className="card overflow-x-auto"><table className="w-full text-sm">
             <thead className="bg-gray-50 text-left"><tr><th className="p-3">Exam</th><th className="p-3">Subject</th><th className="p-3">Marks</th><th className="p-3">Grade</th></tr></thead>
@@ -144,39 +271,46 @@ export default function Portal() {
   }
 
   return (
-    <div className="mx-auto max-w-xl">
-      <div className="mb-3 flex justify-end">
-        <Link to="/demo-portal" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100">Demo Student Login</Link>
-      </div>
-      <h1 className="page-title mb-2">{t('portal')}</h1>
-      <div className="mb-6 flex gap-2">
-        <button onClick={() => setMode('login')} className={`rounded-md px-4 py-2 text-sm ${mode === 'login' ? 'bg-brand-blue text-white' : 'bg-gray-100'}`}>Student Login</button>
-        <button onClick={() => setMode('lookup')} className={`rounded-md px-4 py-2 text-sm ${mode === 'lookup' ? 'bg-brand-blue text-white' : 'bg-gray-100'}`}>Result Lookup</button>
-      </div>
-      {mode === 'login' ? (
-        <form onSubmit={doLogin} className="card space-y-4 p-6">
-          <input className="input" placeholder="Username" value={login.username} onChange={e => setLogin({ ...login, username: e.target.value })} required />
-          <input className="input" type="password" placeholder="Password" value={login.password} onChange={e => setLogin({ ...login, password: e.target.value })} required />
-          <button className="btn-primary w-full">Login</button>
-          <p className="text-xs text-gray-400">Credentials are issued by the school administration.</p>
-        </form>
-      ) : (
-        <>
-          <form onSubmit={lookup} className="card mb-6 grid gap-4 p-6 sm:grid-cols-3">
-            <input className="input" placeholder="Student ID" value={form.studentId} onChange={e => setForm({ ...form, studentId: e.target.value })} />
-            <input className="input" placeholder="Roll Number" value={form.rollNumber} onChange={e => setForm({ ...form, rollNumber: e.target.value })} />
-            <button className="btn-primary">{t('search')}</button>
+    <div className="mx-auto flex max-w-xl flex-col items-center justify-center py-10">
+      <div className="card w-full p-8">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <img src="/school-logo.png" alt="logo" className="mb-3 h-16 w-16 rounded-full object-contain" />
+          <h1 className="text-2xl font-bold text-brand-blue-dark">Student Portal</h1>
+          <p className="text-sm text-gray-500">Islam Ganti High School</p>
+        </div>
+        <div className="mb-6 grid grid-cols-2 gap-2">
+          <button onClick={() => setMode('login')} className={`rounded-lg px-4 py-2 text-sm font-semibold ${mode === 'login' ? 'bg-brand-blue text-white' : 'bg-gray-100 text-gray-600'}`}>Student Login</button>
+          <button onClick={() => setMode('lookup')} className={`rounded-lg px-4 py-2 text-sm font-semibold ${mode === 'lookup' ? 'bg-brand-blue text-white' : 'bg-gray-100 text-gray-600'}`}>Result Lookup</button>
+        </div>
+        {mode === 'login' ? (
+          <form onSubmit={doLogin} className="space-y-4">
+            <input className="input" placeholder="Username" value={login.username} onChange={e => setLogin({ ...login, username: e.target.value })} required autoFocus />
+            <input className="input" type="password" placeholder="Password" value={login.password} onChange={e => setLogin({ ...login, password: e.target.value })} required />
+            <button className="btn-primary w-full" disabled={busy}>{busy ? '…' : 'Login'}</button>
+            <p className="text-center text-xs text-gray-400">Credentials are issued by the school administration.</p>
           </form>
-          {results && (
-            <div className="card overflow-x-auto"><table className="w-full text-sm">
-              <thead className="bg-gray-50 text-left"><tr><th className="p-3">Exam</th><th className="p-3">Subject</th><th className="p-3">Marks</th><th className="p-3">Grade</th></tr></thead>
-              <tbody>{results.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-gray-500">{t('noData')}</td></tr>}
-                {results.map((r, i) => <tr key={i} className="border-t"><td className="p-3">{r.EXAM_NAME}</td><td className="p-3">{r.SUBJECT_EN}</td><td className="p-3">{r.MARKS}</td><td className="p-3 font-semibold">{r.GRADE}</td></tr>)}
-              </tbody></table></div>
-          )}
-        </>
-      )}
-      {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+        ) : (
+          <>
+            <form onSubmit={lookup} className="grid gap-4 sm:grid-cols-3">
+              <input className="input" placeholder="Student ID" value={form.studentId} onChange={e => setForm({ ...form, studentId: e.target.value })} />
+              <input className="input" placeholder="Roll Number" value={form.rollNumber} onChange={e => setForm({ ...form, rollNumber: e.target.value })} />
+              <button className="btn-primary">{t('search')}</button>
+            </form>
+            {results && (
+              <div className="card mt-6 overflow-x-auto"><table className="w-full text-sm">
+                <thead className="bg-gray-50 text-left"><tr><th className="p-3">Exam</th><th className="p-3">Subject</th><th className="p-3">Marks</th><th className="p-3">Grade</th></tr></thead>
+                <tbody>{results.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-gray-500">{t('noData')}</td></tr>}
+                  {results.map((r, i) => <tr key={i} className="border-t"><td className="p-3">{r.EXAM_NAME}</td><td className="p-3">{r.SUBJECT_EN}</td><td className="p-3">{r.MARKS}</td><td className="p-3 font-semibold">{r.GRADE}</td></tr>)}
+                </tbody></table></div>
+            )}
+          </>
+        )}
+        {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+        <div className="mt-6 flex items-center justify-between border-t pt-4 text-xs">
+          <Link to="/demo-portal" className="font-semibold text-amber-600 hover:underline">Demo Student Login</Link>
+          <Link to="/portal" className="text-gray-400 hover:text-gray-600">Real Portal</Link>
+        </div>
+      </div>
     </div>
   );
 }
