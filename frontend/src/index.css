@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply font-sans antialiased; color: #26332D; background-color: #ffffff; }
+  [lang="bn"], .bn { font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2; }
+  .btn-primary { @apply btn bg-brand-blue text-white hover:bg-brand-blue-dark focus:ring-brand-blue; }
+  .btn-green { @apply btn bg-brand-green text-white hover:bg-brand-green-dark focus:ring-brand-green; }
+  .btn-gold { @apply btn bg-brand-gold text-ink hover:bg-brand-gold-dark focus:ring-brand-gold; }
+  .btn-outline { @apply btn border border-brand-blue text-brand-blue hover:bg-brand-blue hover:text-white; }
+  .card { @apply rounded-xl border border-mist bg-white shadow-sm; }
+  .card-hover { @apply transition hover:shadow-md hover:border-brand-blue/30; }
+  .input { @apply w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue; }
+  .label { @apply mb-1 block text-sm font-medium text-gray-700; }
+  .page-title { @apply text-3xl font-bold text-brand-blue-dark; }
+  .section-title { @apply text-2xl font-bold text-brand-blue-dark md:text-3xl; }
+}
+
+/* Notice ticker marquee */
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.ticker-track {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: ticker-scroll 40s linear infinite;
+}
+.ticker-track:hover { animation-play-state: paused; }
+[dir="rtl"] .ticker-track { animation-name: ticker-scroll-rtl; }
+@keyframes ticker-scroll-rtl {
+  from { transform: translateX(0); }
+  to { transform: translateX(50%); }
+}

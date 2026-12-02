@@ -1,0 +1,46 @@
+version: "3.9"
+
+# Oracle Database 12c is required. Two options:
+#  A) Use an existing Oracle 12c instance — set ORACLE_* env vars and skip the db service.
+#  B) Run Oracle XE 21c/18c locally for development (closest free edition; schema is 12c-compatible).
+
+services:
+  oracle:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: igs-oracle
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: oracle
+      APP_USER: IGS_USER
+      APP_USER_PASSWORD: IGS_PASS
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+
+  backend:
+    build: ./backend
+    ports:
+      - "4000:4000"
+    env_file: .env
+    environment:
+      ORACLE_USER: IGS_USER
+      ORACLE_PASSWORD: IGS_PASS
+      ORACLE_CONNECT_STRING: localhost:1521/XEPDB1
+    depends_on:
+      oracle:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  oracle-data:
