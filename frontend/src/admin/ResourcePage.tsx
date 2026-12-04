@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { get, post, put, del, uploadFile, assetUrl } from '../services/api';
 import { clearSettingsCache } from '../services/settings';
 import { RESOURCE_CONFIGS, Field } from './resources';
-import { Search, Plus, Pencil, Trash2, X, Upload } from 'lucide-react';
+import { Search, Plus, Pencil, Trash2, X, Upload, KeyRound } from 'lucide-react';
 
 export default function ResourcePage({ resource }: { resource: string }) {
   const cfg = RESOURCE_CONFIGS[resource];
@@ -16,6 +16,12 @@ export default function ResourcePage({ resource }: { resource: string }) {
   const [optionsMap, setOptionsMap] = useState<Record<string, { value: any; label: string }[]>>({});
   const [error, setError] = useState('');
   const limit = 15;
+  const isStudents = resource === 'students';
+  // Student portal account state
+  const [acct, setAcct] = useState<any>(null);          // {USERNAME, IS_ACTIVE} | null
+  const [portal, setPortal] = useState({ username: '', password: '' });
+  const [acctRow, setAcctRow] = useState<any>(null);    // row open in account modal
+  const [acctInfo, setAcctInfo] = useState<any>(null);
 
   const load = useCallback(() => {
     get(`/admin/${resource}`, { page, limit, q: appliedQ }).then((r: any) => {
@@ -34,7 +40,11 @@ export default function ResourcePage({ resource }: { resource: string }) {
     }
   }, [editing]);
 
-  const openNew = () => { setEditing({}); setForm({}); setError(''); };
+  const fetchAccount = (studentId: any) => {
+    get(`/admin/students/${studentId}/account`).then(setAcct).catch(() => setAcct(null));
+  };
+
+  const openNew = () => { setEditing({}); setForm({}); setError(''); setAcct(null); setPortal({ username: '', password: '' }); };
   const openEdit = (row: any) => {
     const f: any = {};
     for (const fld of cfg.fields) {
@@ -44,6 +54,8 @@ export default function ResourcePage({ resource }: { resource: string }) {
       f[fld.name] = v ?? '';
     }
     setEditing(row); setForm(f); setError('');
+    setPortal({ username: '', password: '' });
+    if (isStudents) fetchAccount(row.STUDENT_ID);
   };
 
   const save = async () => {
@@ -56,14 +68,60 @@ export default function ResourcePage({ resource }: { resource: string }) {
       payload[f.name] = v;
     }
     try {
+      let studentId: any = editing.STUDENT_ID;
       if (editing.ID !== undefined || editing[cfgKey(resource)] !== undefined) {
         await put(`/admin/${resource}/${editing.ID ?? editing[cfgKey(resource)]}`, payload);
       } else {
-        await post(`/admin/${resource}`, payload);
+        const r: any = await post(`/admin/${resource}`, payload);
+        studentId = r?.id ?? studentId;
+      }
+      // Student portal account: create on add, or reset password on edit
+      if (isStudents && studentId) {
+        try {
+          if (acct) {
+            if (portal.password) await put(`/admin/students/${studentId}/account`, { password: portal.password });
+          } else if (portal.username && portal.password) {
+            await post(`/admin/students/${studentId}/account`, { username: portal.username, password: portal.password });
+            fetchAccount(studentId);
+          }
+        } catch (e: any) {
+          setEditing(null); load();
+          setError(`Student saved, but portal account failed: ${e.response?.data?.error || e.message}`);
+          return;
+        }
       }
       if (resource === 'settings') clearSettingsCache();
       setEditing(null); load();
     } catch (e: any) { setError(e.response?.data?.error || 'Save failed'); }
+  };
+
+  const openAccount = (row: any) => {
+    setAcctRow(row); setAcctInfo(null); setError('');
+    get(`/admin/students/${row.STUDENT_ID}/account`).then(setAcctInfo).catch(() => setAcctInfo(null));
+  };
+
+  const acctResetPassword = async () => {
+    const password = prompt('New portal password (min 8 chars):');
+    if (!password) return;
+    try {
+      await put(`/admin/students/${acctRow.STUDENT_ID}/account`, { password });
+      alert('Password updated');
+    } catch (e: any) { alert(e.response?.data?.error || 'Update failed'); }
+  };
+
+  const acctToggle = async () => {
+    try {
+      await put(`/admin/students/${acctRow.STUDENT_ID}/account`, { isActive: acctInfo?.IS_ACTIVE ? 0 : 1 });
+      setAcctInfo({ ...acctInfo, IS_ACTIVE: acctInfo?.IS_ACTIVE ? 0 : 1 });
+    } catch (e: any) { alert(e.response?.data?.error || 'Update failed'); }
+  };
+
+  const acctDelete = async () => {
+    if (!confirm(`Delete portal account "${acctInfo?.USERNAME}"? The student will no longer be able to log in.`)) return;
+    try {
+      await del(`/admin/students/${acctRow.STUDENT_ID}/account`);
+      setAcctInfo(null);
+    } catch (e: any) { alert(e.response?.data?.error || 'Delete failed'); }
   };
 
   const remove = async (row: any) => {
@@ -126,6 +184,10 @@ export default function ResourcePage({ resource }: { resource: string }) {
                   </td>
                 ))}
                 <td className="p-3 text-right">
+                  {isStudents && (
+                    <button onClick={() => openAccount(row)} title="Portal account"
+                      className="mr-2 text-brand-green hover:text-brand-green-dark"><KeyRound size={15} /></button>
+                  )}
                   <button onClick={() => openEdit(row)} className="mr-2 text-brand-blue hover:text-brand-blue-dark"><Pencil size={15} /></button>
                   <button onClick={() => remove(row)} className="text-red-600 hover:text-red-700"><Trash2 size={15} /></button>
                 </td>
@@ -178,11 +240,71 @@ export default function ResourcePage({ resource }: { resource: string }) {
                 </div>
               ))}
             </div>
+
+            {isStudents && (
+              <div className="mt-5 rounded-lg border border-brand-green/30 bg-brand-green/5 p-4">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-brand-green-dark"><KeyRound size={15} /> Student Portal Account</h3>
+                {acct ? (
+                  <div className="space-y-3">
+                    <p className="text-sm text-gray-600">
+                      Account exists: <span className="font-semibold">{acct.USERNAME}</span>
+                      <span className={`ml-2 rounded px-2 py-0.5 text-xs ${acct.IS_ACTIVE ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>{acct.IS_ACTIVE ? 'Active' : 'Disabled'}</span>
+                    </p>
+                    <p className="text-xs text-gray-400">Use the key icon on the student row to reset password, enable/disable or delete this account.</p>
+                    <div>
+                      <label className="label">Reset Password (optional)</label>
+                      <input type="password" className="input" placeholder="Leave blank to keep current" value={portal.password}
+                        onChange={e => setPortal({ ...portal, password: e.target.value })} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="label">Portal Username</label>
+                      <input className="input" placeholder="e.g. rahim42" value={portal.username}
+                        onChange={e => setPortal({ ...portal, username: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="label">Portal Password</label>
+                      <input type="password" className="input" placeholder="min 8 chars" value={portal.password}
+                        onChange={e => setPortal({ ...portal, password: e.target.value })} />
+                    </div>
+                    <p className="text-xs text-gray-400 sm:col-span-2">Fill both fields to create a student portal login. Leave blank to skip.</p>
+                  </div>
+                )}
+              </div>
+            )}
+
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
             <div className="mt-6 flex justify-end gap-2">
               <button onClick={() => setEditing(null)} className="btn-outline">Cancel</button>
               <button onClick={save} className="btn-primary">Save</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Student portal account manager */}
+      {acctRow && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setAcctRow(null)}>
+          <div className="w-full max-w-sm rounded-xl bg-white p-6" onClick={e => e.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-bold">Portal Account — {acctRow.NAME_EN}</h2>
+              <button onClick={() => setAcctRow(null)}><X /></button>
+            </div>
+            {acctInfo ? (
+              <div className="space-y-3 text-sm">
+                <p>Username: <span className="font-semibold">{acctInfo.USERNAME}</span></p>
+                <p>Status: <span className={`rounded px-2 py-0.5 text-xs ${acctInfo.IS_ACTIVE ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>{acctInfo.IS_ACTIVE ? 'Active' : 'Disabled'}</span></p>
+                <div className="flex flex-col gap-2 pt-2">
+                  <button onClick={acctResetPassword} className="btn-outline text-sm">Reset Password</button>
+                  <button onClick={acctToggle} className="btn-outline text-sm">{acctInfo.IS_ACTIVE ? 'Disable Account' : 'Enable Account'}</button>
+                  <button onClick={acctDelete} className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-100">Delete Account</button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500">No portal account for this student. Use Edit → Student Portal Account to create one.</p>
+            )}
           </div>
         </div>
       )}

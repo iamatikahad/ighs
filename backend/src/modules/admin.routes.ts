@@ -523,6 +523,11 @@ adminRouter.put('/merit-list/:id/publish', async (req, res) => {
 });
 
 // ---------- Student portal accounts ----------
+adminRouter.get('/students/:id/account', async (req, res) => {
+  const row = await queryOne(`SELECT USERNAME, IS_ACTIVE FROM STUDENT_ACCOUNTS WHERE STUDENT_ID=:1`, [req.params.id]);
+  res.json(row || null);
+});
+
 adminRouter.post('/students/:id/account', async (req, res) => {
   const { username, password } = req.body || {};
   if (!username || !password) return res.status(400).json({ error: 'username and password required' });

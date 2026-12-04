@@ -3,10 +3,10 @@ import { config } from '../config';
 
 let pool: oracledb.Pool | null = null;
 
-export async function initPool(): Promise<void> {
+export async function initPool(): Promise<void> { //connetion of database for query
   oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
   oracledb.fetchAsString = [oracledb.CLOB, oracledb.NCLOB];
-  pool = await oracledb.createPool({
+  pool = await oracledb.createPool({ //group of connections to the database, which can be reused for multiple queries
     user: config.oracle.user,
     password: config.oracle.password,
     connectString: config.oracle.connectString,
@@ -18,12 +18,12 @@ export async function initPool(): Promise<void> {
   try { await refreshNationalColumns(conn); } finally { await conn.close(); }
 }
 
-export function getPool(): oracledb.Pool {
+export function getPool(): oracledb.Pool { //get the connection of database for query
   if (!pool) throw new Error('Oracle pool not initialized');
   return pool;
 }
-
-export async function closePool(): Promise<void> {
+// Close the pool and release all connections (e.g. on app shutdown)
+export async function closePool(): Promise<void> { 
   if (pool) { await pool.close(10); pool = null; }
 }
 

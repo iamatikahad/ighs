@@ -33,4 +33,3 @@ ALTER USER IGSH_SYS QUOTA UNLIMITED ON USERS;
 COMMIT;
 
 -- Verify
-SELECT username, account_status FROM all_users WHERE username = 'IGSH_SYS';
